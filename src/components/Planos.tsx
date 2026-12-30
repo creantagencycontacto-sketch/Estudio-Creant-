@@ -46,11 +46,11 @@ export type Plano = Base & (
   | { tipo: "portada"; fondo: string; tinta: string; logo: string; alt: string; bajada: string; detalle?: string }
   | { tipo: "pregunta"; fondo: string; tinta: string; alcance: string[] }
   | { tipo: "relato"; fondo: string; tinta: string; pieza?: Pieza & { fondo: string } }
-  | { tipo: "estante"; fondo: string; tinta: string; titulo: string; piezas: Pieza[] }
+  | { tipo: "estante"; fondo: string; tinta: string; titulo: Titulo; piezas: Pieza[] }
   | ({ tipo: "calesita"; fondo: string; tinta: string; titulo: Titulo; piezas: Pieza[] } & Ronda)
   | ({ tipo: "entrada"; fondo: string; tinta: string; logo: string; anchoLogo?: string; alt: string; bajada: string; detalle?: string;
       titulo: Titulo; piezas: Pieza[]; alcance: string[] } & Ronda)
-  | { tipo: "galeria"; fondo: string; tinta: string; titulo?: string; columnas: 2 | 3; piezas: Pieza[] }
+  | { tipo: "galeria"; fondo: string; tinta: string; titulo?: Titulo; columnas: 2 | 3; piezas: Pieza[] }
   | { tipo: "par"; fondo: string; piezas: [Pieza, Pieza] }
   | { tipo: "cita"; fondo: string; tinta: string }
   | { tipo: "paleta"; fondo: string; colores: string[] }
@@ -138,13 +138,13 @@ const PlanoUnico = ({ p, t }: { p: Plano; t: Textos }) => {
               className={p.anchoLogo ?? "w-[min(46vw,16rem)]"}
             />
             <p className="mt-6 text-xl font-semibold md:text-2xl">{p.bajada}</p>
-            {p.detalle ? <p className="mt-1 text-base opacity-80">{p.detalle}</p> : null}
+            {p.detalle ? <p className="mt-1 text-base">{p.detalle}</p> : null}
           </div>
 
           {/* Aire medido para que en celular las etiquetas ya asomen al pie de
               la primera pantalla: que se vea que abajo hay algo moviendose. */}
           <Aparece className="mx-auto mt-14 max-w-5xl md:mt-24">
-            <p className="max-w-[46rem] text-[clamp(1.9rem,5vw,3.4rem)] font-semibold leading-[1.08] tracking-[-0.02em]">
+            <p className="max-w-[46rem] text-balance text-[clamp(1.9rem,5vw,3.4rem)] font-semibold leading-[1.08] tracking-[-0.02em]">
               {t.pregunta}
             </p>
           </Aparece>
@@ -185,7 +185,7 @@ const PlanoUnico = ({ p, t }: { p: Plano; t: Textos }) => {
             className="w-[min(72vw,26rem)]"
           />
           <p className="mt-10 text-xl font-semibold md:text-2xl">{p.bajada}</p>
-          {p.detalle ? <p className="mt-2 text-base opacity-80">{p.detalle}</p> : null}
+          {p.detalle ? <p className="mt-2 text-base">{p.detalle}</p> : null}
           <span aria-hidden="true" className="absolute bottom-8 text-2xl opacity-60">↓</span>
         </section>
       );
@@ -195,7 +195,7 @@ const PlanoUnico = ({ p, t }: { p: Plano; t: Textos }) => {
         <section className="relative px-6 py-24 md:py-32" style={{ background: p.fondo, color: p.tinta }}>
           {corteDe(p)}
           <Aparece className="mx-auto max-w-5xl">
-            <p className="max-w-[46rem] text-[clamp(1.9rem,5vw,3.4rem)] font-semibold leading-[1.08] tracking-[-0.02em]">
+            <p className="max-w-[46rem] text-balance text-[clamp(1.9rem,5vw,3.4rem)] font-semibold leading-[1.08] tracking-[-0.02em]">
               {t.pregunta}
             </p>
             {/* Lo que el que mira tiene que poder responder sin leer el
@@ -236,9 +236,7 @@ const PlanoUnico = ({ p, t }: { p: Plano; t: Textos }) => {
         <section className="relative py-24 md:py-32" style={{ background: p.fondo, color: p.tinta }}>
           {corteDe(p)}
           <Aparece className="mx-auto max-w-6xl px-6">
-            <p className="max-w-[30rem] text-[clamp(1.6rem,4vw,2.6rem)] font-semibold leading-[1.1] tracking-[-0.02em]">
-              {p.titulo}
-            </p>
+            <TituloEnDos titulo={p.titulo} />
           </Aparece>
           {/* En celular es un estante que se recorre de costado, como mirar
               frascos en una gondola: apiladas de a dos, diez etiquetas son
@@ -278,9 +276,7 @@ const PlanoUnico = ({ p, t }: { p: Plano; t: Textos }) => {
           <div className="mx-auto max-w-5xl">
             {p.titulo ? (
               <Aparece>
-                <p className="max-w-[30rem] text-[clamp(1.6rem,4vw,2.6rem)] font-semibold leading-[1.1] tracking-[-0.02em]">
-                  {p.titulo}
-                </p>
+                <TituloEnDos titulo={p.titulo} />
               </Aparece>
             ) : null}
           </div>
@@ -316,7 +312,7 @@ const PlanoUnico = ({ p, t }: { p: Plano; t: Textos }) => {
         <section className="relative px-6 py-24 md:py-36" style={{ background: p.fondo, color: p.tinta }}>
           {corteDe(p)}
           <Aparece className="mx-auto max-w-4xl">
-            <p className="text-[clamp(1.6rem,4.4vw,3rem)] font-semibold leading-[1.15] tracking-[-0.015em]">
+            <p className="text-balance text-[clamp(1.6rem,4.4vw,3rem)] font-semibold leading-[1.15] tracking-[-0.015em]">
               «{t.cierre}»
             </p>
           </Aparece>

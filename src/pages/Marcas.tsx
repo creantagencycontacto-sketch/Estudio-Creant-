@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, MotionConfig } from "framer-motion";
 import { X } from "lucide-react";
 import Marco from "@/components/Marco";
 import Planos from "@/components/Planos";
@@ -108,7 +108,9 @@ const Universo = ({ marca, siguiente, cerrar, abrir }: {
         // Solido y no transparente: flota sobre planos de colores muy
         // distintos, y casi transparente se pisaba con el texto al scrollear.
         className="fixed right-4 top-4 z-10 flex h-12 w-12 items-center justify-center rounded-full shadow-md transition-opacity hover:opacity-80 md:right-8 md:top-8"
-        style={{ background: marca.tinta, color: marca.fondo }}
+        // El aro es del color de fondo de la marca: sin el, sobre un plano del
+        // mismo color que el boton quedaba la cruz sola.
+        style={{ background: marca.tinta, color: marca.fondo, outline: `3px solid ${marca.fondo}` }}
       >
         <X className="h-5 w-5" aria-hidden="true" />
       </button>
@@ -314,13 +316,17 @@ const Marcas = () => {
       {/* mode="wait": la ficha que se va termina de salir antes de que entre la
           siguiente. Si conviven, la que sale le devuelve el scroll a la pagina
           de atras mientras la nueva todavia esta abierta. */}
-      <AnimatePresence mode="wait">
-        {abierta && (
-          <Universo key={abierta.nombre} marca={abierta}
-            siguiente={MARCAS[(MARCAS.indexOf(abierta) + 1) % MARCAS.length]}
-            cerrar={() => setAbierta(null)} abrir={setAbierta} />
-        )}
-      </AnimatePresence>
+      {/* Si el telefono pide menos movimiento, las piezas aparecen en su lugar
+          sin deslizarse. */}
+      <MotionConfig reducedMotion="user">
+        <AnimatePresence mode="wait">
+          {abierta && (
+            <Universo key={abierta.nombre} marca={abierta}
+              siguiente={MARCAS[(MARCAS.indexOf(abierta) + 1) % MARCAS.length]}
+              cerrar={() => setAbierta(null)} abrir={setAbierta} />
+          )}
+        </AnimatePresence>
+      </MotionConfig>
     </Marco>
   );
 };
