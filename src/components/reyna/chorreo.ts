@@ -9,7 +9,9 @@ export const CREMA = "#FFF2DE";
  * budin que levanta Ro, y el brillo tambien: una rayita crema en las largas.
  */
 const GOTAS: [ancho: number, largo: number][] = [[58, 34], [70, 84], [104, 44], [48, 30], [64, 58], [76, 40]];
-const ANCHO = 420, ALTO = 88, CRESTA = 9;
+// El alto deja unos pixeles vacios abajo, que despues se recortan: al estirarse
+// las gotas, el borde del dibujo se veia como una rayita de lado a lado.
+const ANCHO = 420, ALTO = 92, CRESTA = 9;
 const n = (v: number) => +v.toFixed(1);
 
 const dibujar = () => {
@@ -25,10 +27,13 @@ const dibujar = () => {
 };
 
 const ESCALA = 0.8;
+/** Cuanto mas grandes son las gotas en compu: a la medida del celular se
+ *  repetian seis veces a lo ancho y parecian una puntilla. */
+export const GOTAS_EN_COMPU = 1.6;
 export const CHORREO = {
   imagen: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${ANCHO} ${ALTO}' width='${ANCHO}' height='${ALTO}'%3E${dibujar()}%3C/svg%3E")`,
   ancho: ANCHO * ESCALA, alto: ALTO * ESCALA,
   /** Corrido desde el centro para que la gota larga caiga siempre al costado
    *  del logotipo, en cualquier ancho de pantalla. */
-  posicion: "calc(50% - 31px) top",
+  corrido: -31,
 };

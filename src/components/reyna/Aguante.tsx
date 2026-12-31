@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useReducedMotion } from "framer-motion";
 import { GRANDES } from "./grandes";
-import { CHORREO, CREMA, MARRON, VERDE } from "./chorreo";
+import { CHORREO, CREMA, GOTAS_EN_COMPU, MARRON, VERDE } from "./chorreo";
 import cuerpo from "@/assets/marcas/reyna/ro-cuerpo.webp";
 import mano from "@/assets/marcas/reyna/ro-mano.webp";
 import dibujo from "@/assets/marcas/reyna/budin-dibujo.webp";
 import dibujoBorde from "@/assets/marcas/reyna/budin-dibujo-borde.webp";
 import foto from "@/assets/marcas/reyna/budin-foto.webp";
-import fotoBorde from "@/assets/marcas/reyna/budin-foto-borde.webp";
+import fotoBorde from "@/assets/marcas/reyna/budin-foto-borde.svg";
 import film from "@/assets/marcas/reyna/film-verde.webp";
 import logo from "@/assets/marcas/reyna/logo-verde.svg";
 import enGrande from "@/assets/marcas/reyna/en-grande.svg";
@@ -37,6 +37,10 @@ const CAPAS = {
 const ALTO_DIBUJO = 342, ALTO_FOTO = 269;
 const FOTO = 1.2; // la foto es mas petisa que el dibujo: se compensa para que el cambio no pegue un salto
 const LETRA = { ancho: 766.7, alto: 108.4 };
+/** Hasta donde se agranda la foto, en pixeles de pantalla. El archivo mide 1336
+ *  de ancho: mas alla de esto se ve estirada, y no hace falta, porque el budin
+ *  ya se salio de la pantalla por arriba. */
+const ANCHO_MAXIMO_FOTO = 1440;
 const PIE = 24;
 const SEGUNDOS_AL_TOPE = 0.9; // cuanto se queda el budin sin entrar en la pantalla, antes del derrame
 
@@ -57,10 +61,10 @@ const Aguante = () => {
   const [aviso, setAviso] = useState<"quieto" | "aguanta" | "casi">("quieto");
   const [lleno, setLleno] = useState(false);
   const [listo, setListo] = useState(false); // «Otra vez» recien se puede tocar con el dedo ya levantado
-  const [trama, setTrama] = useState({ filas: 12, columnas: 1, salto: 800 });
+  const [trama, setTrama] = useState({ filas: 12, columnas: 1, salto: 800, cx: 0, gotas: 1 });
 
   /** Lo que sale de medir la pantalla. */
-  const medidas = useRef({ W: 0, H: 0, u: 0.3, base: 0, techo: 1, max: 4, reposo: 76, kx: 1, paso: 60, arriba: 5, x0: 0 });
+  const medidas = useRef({ W: 0, H: 0, u: 0.3, cx: 0, aplasta: 0.15, base: 0, techo: 1, max: 4, reposo: 76, kx: 1, paso: 60, arriba: 5, x0: 0 });
   /** Lo que cambia en cada cuadro: carga (0 a 1), escala, giro y baño, con sus velocidades. */
   const est = useRef({
     carga: 0, escala: 1, vEscala: 0, giro: 0, vGiro: 0, bano: 0, vBano: 0,
@@ -72,8 +76,8 @@ const Aguante = () => {
   const estallar = useCallback(() => {
     const el = confites.current;
     if (!el?.animate) return;
-    const { u, base, W } = medidas.current;
-    const x = W / 2, y = base - (PIES.y - APOYO.y) * u - 150 * u * est.current.escala;
+    const { u, cx: x, base, W } = medidas.current;
+    const y = base - (PIES.y - APOYO.y) * u - 150 * u * est.current.escala;
     el.replaceChildren();
     for (let i = 0; i < 18; i++) {
       const p = document.createElement("span");
@@ -90,10 +94,10 @@ const Aguante = () => {
   }, []);
 
   const pintar = useCallback((ahora: number) => {
-    const k = est.current, { u, base, techo, H, kx, paso, arriba, x0 } = medidas.current;
+    const k = est.current, { u, aplasta, base, techo, H, kx, paso, arriba, x0 } = medidas.current;
 
     // Ro se achata con el peso, y tiembla cada vez mas
-    const sy = 1 - 0.15 * k.carga, sx = 1 + 0.07 * k.carga;
+    const sy = 1 - aplasta * k.carga, sx = 1 + 0.5 * aplasta * k.carga;
     const tiembla = (k.apretado || k.tope > 0) && !quieta ? Math.sin(ahora * 0.075) * k.carga ** 2 * 2.6 : 0;
     const deRo = `translate3d(${tiembla.toFixed(2)}px,0,0) scale(${sx.toFixed(4)},${sy.toFixed(4)})`;
     if (elCuerpo.current) elCuerpo.current.style.transform = deRo;
@@ -162,7 +166,7 @@ const Aguante = () => {
       k.vEscala += (190 * (quiere - k.escala) - 13 * k.vEscala) * h; k.escala += k.vEscala * h;
       const inclina = k.apretado ? Math.max(-5, Math.min(5, (k.dx / Math.max(W, 1)) * 14)) + Math.sin(ahora / 390) * 2 * k.carga : 0;
       k.vGiro += (80 * (inclina - k.giro) - 6.5 * k.vGiro) * h; k.giro += k.vGiro * h;
-      const cae = k.lleno ? H + 4 : reposo + k.carga * 36;
+      const cae = k.lleno ? H + 4 : reposo + k.carga * (W < 1000 ? 36 : 0);
       k.vBano += ((k.lleno ? 34 : 90) * (cae - k.bano) - (k.lleno ? 9.5 : 12) * k.vBano) * h; k.bano += k.vBano * h;
       if (k.lleno && k.bano > H + 4) { k.bano = H + 4; k.vBano = 0; }
     }
@@ -191,20 +195,32 @@ const Aguante = () => {
     const medir = () => {
       const W = el.clientWidth, H = el.clientHeight;
       if (!W || !H) return;
-      const altoRo = Math.max(150, Math.min(330, (H - PIE) * 0.3)); // de las manos a los pies
+      // En compu Ro va grande y a la derecha, con el logotipo a la izquierda:
+      // centrada y a la medida del celular quedaba perdida entre las letras.
+      const compu = W >= 1000;
+      const cx = compu ? W * 0.67 : W / 2;
+      const altoRo = compu // de las manos a los pies
+        ? Math.max(200, Math.min(470, (H - PIE) * 0.42))
+        : Math.max(150, Math.min(330, (H - PIE) * 0.3));
       const u = altoRo / (PIES.y - APOYO.y);
       const base = H - PIE - Math.max(52, H * 0.075);
       const manos = base - altoRo, techo = manos - ALTO_DIBUJO * u;
       const columnas = Math.max(1, Math.round(W / 520)), anchoFila = W / columnas;
       const kx = (anchoFila * 0.965) / LETRA.ancho;
       const arriba = Math.max(3, Math.round(techo / (kx * LETRA.alto * 1.15))), paso = techo / arriba;
-      const max = Math.max((manos + 20) / (ALTO_FOTO * FOTO * u), (W * 1.12) / (470 * FOTO * u));
-      medidas.current = { W, H, u, base, techo, max, reposo: W < 640 ? 76 : 84, kx, paso, arriba, x0: anchoFila * 0.0175 };
+      const llenar = Math.max((manos + 20) / (ALTO_FOTO * FOTO * u), (W * 1.12) / (470 * FOTO * u));
+      // La pantalla de compu es baja: creciendo hasta llenarla se veia solo el
+      // molde. Ahi el budin se pasa del techo un poco menos y Ro se aplasta mas,
+      // asi en el cuadro final queda budin a la vista.
+      const aplasta = compu ? 0.27 : 0.15;
+      const pasado = compu ? ((manos + aplasta * altoRo) * 1.4) / (ALTO_FOTO * FOTO * u) : Infinity;
+      const max = Math.min(llenar, pasado, ANCHO_MAXIMO_FOTO / (CAPAS.foto.w * FOTO * u));
+      medidas.current = { W, H, u, cx, aplasta, base, techo, max, reposo: W < 640 ? 76 : 84, kx, paso, arriba, x0: anchoFila * 0.0175 };
 
       const poner = (capa: keyof typeof CAPAS, img: HTMLImageElement | null, ancla: { x: number; y: number }) => {
         if (!img) return;
         const c = CAPAS[capa];
-        img.style.left = `${W / 2 + (c.x - CENTRO) * u}px`; img.style.top = `${base + (c.y - PIES.y) * u}px`;
+        img.style.left = `${cx + (c.x - CENTRO) * u}px`; img.style.top = `${base + (c.y - PIES.y) * u}px`;
         img.style.width = `${c.w * u}px`; img.style.height = `${c.h * u}px`;
         img.style.transformOrigin = `${(ancla.x - c.x) * u}px ${(ancla.y - c.y) * u}px`;
       };
@@ -217,7 +233,7 @@ const Aguante = () => {
       // Con "reducir movimiento" queda el afiche terminado: el budin ya crecido
       if (quieta && !k.lleno) { k.carga = 0.45; k.escala = Math.exp(Math.log(max) * 0.45 ** 0.92); k.esFoto = true; }
       pintar(0);
-      setTrama({ filas: arriba + Math.ceil((H - techo) / paso) + 1, columnas, salto: anchoFila / kx });
+      setTrama({ filas: arriba + Math.ceil((H - techo) / paso) + 1, columnas, salto: anchoFila / kx, cx, gotas: compu ? GOTAS_EN_COMPU : 1 });
     };
     medir();
     const ro = new ResizeObserver(medir);
@@ -298,7 +314,7 @@ const Aguante = () => {
     <section className="relative z-[1] select-none" style={{ WebkitTouchCallout: "none" }}>
       {/* Un poco menos que la pantalla, para que abajo asome que la pagina sigue */}
       <div ref={caja} className="relative isolate h-[calc(max(100svh,34rem)-2.5rem)] overflow-hidden" style={{ background: VERDE }}>
-        <img src={film} alt="" className="absolute inset-0 h-full w-full object-cover opacity-50" />
+        <img src={film} alt="" className="absolute inset-0 h-full w-full object-cover" />
         <svg aria-hidden="true" className="absolute inset-0 h-full w-full overflow-visible">
           {Array.from({ length: trama.filas }, (_, i) => (
             <g key={i} ref={(el) => { renglones.current[i] = el; }}>
@@ -310,7 +326,7 @@ const Aguante = () => {
           ))}
         </svg>
         <img src={logo} alt="Los Budines de Reyna"
-          className="pointer-events-none absolute left-1/2 top-[min(7.9rem,20.5svh)] w-[min(60vw,20rem)] -translate-x-1/2" />
+          className="pointer-events-none absolute left-1/2 top-[min(7.9rem,20.5svh)] w-[min(60vw,20rem)] -translate-x-1/2 [@media(min-width:1000px)]:left-[6vw] [@media(min-width:1000px)]:top-1/2 [@media(min-width:1000px)]:w-[min(36vw,42rem)] [@media(min-width:1000px)]:-translate-y-[38%] [@media(min-width:1000px)]:translate-x-0" />
 
         <div className="pointer-events-none absolute inset-0" aria-hidden="true">
           <img ref={(e) => { budin.current.dibujoBorde = e; }} src={dibujoBorde} alt="" className={capa} />
@@ -324,8 +340,8 @@ const Aguante = () => {
 
         {quieta ? null : (
           <>
-            <span aria-hidden="true" className="absolute bottom-7 left-1/2 -translate-x-1/2 -rotate-2 whitespace-nowrap rounded-lg px-4 py-1.5 text-base font-semibold"
-              style={{ background: MARRON, color: CREMA }}>
+            <span aria-hidden="true" className="absolute bottom-7 -translate-x-1/2 -rotate-2 whitespace-nowrap rounded-lg px-4 py-1.5 text-base font-semibold lg:text-lg"
+              style={{ background: MARRON, color: CREMA, left: trama.cx || "50%" }}>
               {aviso === "aguanta" ? "¡Aguantá, Ro!" : aviso === "casi" ? "Un poquito más" : "Mantené apretado"}
             </span>
             <button
@@ -349,12 +365,13 @@ const Aguante = () => {
       </div>
 
       {/* El baño va afuera de la caja, recortado a los costados pero no abajo */}
-      <div className="pointer-events-none absolute inset-0" style={{ clipPath: "inset(0 0 -160px 0)" }}>
+      <div className="pointer-events-none absolute inset-0" style={{ clipPath: "inset(0 0 -260px 0)" }}>
         <div ref={bano} className="absolute inset-x-0 top-0 h-[calc(100%+4px)] will-change-transform"
           style={{ background: MARRON, color: CREMA, transform: "translateY(-100%)" }}>
           <span ref={gotas} aria-hidden="true" className="absolute inset-x-0 top-full -mt-px block origin-top" style={{
-            height: CHORREO.alto, backgroundImage: CHORREO.imagen, backgroundRepeat: "repeat-x",
-            backgroundSize: `${CHORREO.ancho}px ${CHORREO.alto}px`, backgroundPosition: CHORREO.posicion,
+            height: (CHORREO.alto - 2) * trama.gotas, backgroundImage: CHORREO.imagen, backgroundRepeat: "repeat-x",
+            backgroundSize: `${CHORREO.ancho * trama.gotas}px ${CHORREO.alto * trama.gotas}px`,
+            backgroundPosition: `calc(50% + ${CHORREO.corrido * trama.gotas}px) top`,
           }} />
           <div className={`flex h-full flex-col items-center justify-center px-6 text-center ${lleno ? "" : "invisible"}`}>
             <p className="text-lg font-semibold">No entró en la pantalla.</p>
