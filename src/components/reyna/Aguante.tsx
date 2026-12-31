@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useReducedMotion } from "framer-motion";
+import { FRASE, TEXTO } from "@/components/escala";
 import { GRANDES } from "./grandes";
 import { CHORREO, CREMA, GOTAS_EN_COMPU, MARRON, VERDE } from "./chorreo";
 import cuerpo from "@/assets/marcas/reyna/ro-cuerpo.webp";
@@ -133,7 +134,10 @@ const Aguante = () => {
     });
 
     if (bano.current) bano.current.style.transform = `translate3d(0,${(k.bano - H - 4).toFixed(1)}px,0)`;
-    if (gotas.current) gotas.current.style.transform = `scaleY(${Math.max(0.8, Math.min(2.1, 1 + k.vBano / 1100 + k.carga * 0.35)).toFixed(3)})`;
+    // Ya derramado, el chocolate cuelga sobre el plano que sigue: ahi las gotas
+    // se acortan para no llegar a la primera linea de texto.
+    const abajo = Math.max(0, Math.min(1, (k.bano / H - 0.5) * 2)), corta = (1 + k.carga * 0.35) * (1 - abajo) + 0.62 * abajo;
+    if (gotas.current) gotas.current.style.transform = `scaleY(${Math.max(0.6, Math.min(2.1, corta + k.vBano / 1100)).toFixed(3)})`;
   }, [quieta]);
 
   const cuadro = useCallback((ahora: number) => {
@@ -198,7 +202,7 @@ const Aguante = () => {
       // En compu Ro va grande y a la derecha, con el logotipo a la izquierda:
       // centrada y a la medida del celular quedaba perdida entre las letras.
       const compu = W >= 1000;
-      const cx = compu ? W * 0.67 : W / 2;
+      const cx = compu ? (W * 8.5) / 12 : W / 2; // el medio de las siete columnas de la derecha
       const altoRo = compu // de las manos a los pies
         ? Math.max(200, Math.min(470, (H - PIE) * 0.42))
         : Math.max(150, Math.min(330, (H - PIE) * 0.3));
@@ -326,7 +330,7 @@ const Aguante = () => {
           ))}
         </svg>
         <img src={logo} alt="Los Budines de Reyna"
-          className="pointer-events-none absolute left-1/2 top-[min(7.9rem,20.5svh)] w-[min(60vw,20rem)] -translate-x-1/2 [@media(min-width:1000px)]:left-[6vw] [@media(min-width:1000px)]:top-1/2 [@media(min-width:1000px)]:w-[min(36vw,42rem)] [@media(min-width:1000px)]:-translate-y-[38%] [@media(min-width:1000px)]:translate-x-0" />
+          className="pointer-events-none absolute left-1/2 top-[min(9.2rem,22svh)] w-[min(60vw,20rem)] -translate-x-1/2 [@media(min-width:1000px)]:left-[6vw] [@media(min-width:1000px)]:top-1/2 [@media(min-width:1000px)]:w-[min(36vw,42rem)] [@media(min-width:1000px)]:-translate-y-[38%] [@media(min-width:1000px)]:translate-x-0" />
 
         <div className="pointer-events-none absolute inset-0" aria-hidden="true">
           <img ref={(e) => { budin.current.dibujoBorde = e; }} src={dibujoBorde} alt="" className={capa} />
@@ -340,7 +344,7 @@ const Aguante = () => {
 
         {quieta ? null : (
           <>
-            <span aria-hidden="true" className="absolute bottom-7 -translate-x-1/2 -rotate-2 whitespace-nowrap rounded-lg px-4 py-1.5 text-base font-semibold lg:text-lg"
+            <span aria-hidden="true" className={`absolute bottom-4 -translate-x-1/2 -rotate-2 whitespace-nowrap rounded-[0.6em] px-[0.9em] py-[0.4em] font-semibold ${TEXTO}`}
               style={{ background: MARRON, color: CREMA, left: trama.cx || "50%" }}>
               {aviso === "aguanta" ? "¡Aguantá, Ro!" : aviso === "casi" ? "Un poquito más" : "Mantené apretado"}
             </span>
@@ -371,13 +375,13 @@ const Aguante = () => {
           <span ref={gotas} aria-hidden="true" className="absolute inset-x-0 top-full -mt-px block origin-top" style={{
             height: (CHORREO.alto - 2) * trama.gotas, backgroundImage: CHORREO.imagen, backgroundRepeat: "repeat-x",
             backgroundSize: `${CHORREO.ancho * trama.gotas}px ${CHORREO.alto * trama.gotas}px`,
-            backgroundPosition: `calc(50% + ${CHORREO.corrido * trama.gotas}px) top`,
+            backgroundPosition: `calc(50% + ${(trama.gotas === 1 ? CHORREO.corrido : CHORREO.corridoEnCompu) * trama.gotas}px) top`,
           }} />
           <div className={`flex h-full flex-col items-center justify-center px-6 text-center ${lleno ? "" : "invisible"}`}>
-            <p className="text-lg font-semibold">No entró en la pantalla.</p>
+            <p className={FRASE}>No entró en la pantalla.</p>
             <img src={enGrande} alt="Lo bueno se disfruta en grande" className="mt-6 w-[min(82vw,34rem)]" />
             <button ref={botonOtra} type="button" onClick={otraVez} disabled={!listo}
-              className={`mt-12 min-h-11 rounded-full border-2 px-6 text-base font-semibold transition-opacity duration-300 ${listo ? "pointer-events-auto" : "opacity-0"}`}
+              className={`mt-12 min-h-11 rounded-full border-2 px-[1.4em] font-semibold ${TEXTO} transition-opacity duration-300 ${listo ? "pointer-events-auto" : "opacity-0"}`}
               style={{ borderColor: CREMA }}>
               Otra vez
             </button>
@@ -385,7 +389,7 @@ const Aguante = () => {
         </div>
       </div>
 
-      <p className={`pointer-events-none absolute left-6 top-5 text-[0.95rem] leading-tight transition-opacity duration-300 md:left-10 ${lleno ? "opacity-0" : ""}`}
+      <p className={`pointer-events-none absolute left-[6vw] top-4 transition-opacity duration-300 ${TEXTO} !leading-[1.2] ${lleno ? "opacity-0" : ""}`}
         style={{ color: CREMA }}>
         <span className="block font-semibold">Identidad y packaging</span>Pastelería artesanal
       </p>

@@ -36,4 +36,6 @@ export const CHORREO = {
   /** Corrido desde el centro para que la gota larga caiga siempre al costado
    *  del logotipo, en cualquier ancho de pantalla. */
   corrido: -31,
+  /** En compu la gota larga cae en el aire que queda entre el logotipo y Ro. */
+  corridoEnCompu: 110,
 };

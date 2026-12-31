@@ -246,14 +246,14 @@ const Universo = ({ marca, siguiente, cerrar, abrir }: {
 const Salida = ({ siguiente, cerrar, abrir }: {
   siguiente: Marca; cerrar: () => void; abrir: (m: Marca) => void;
 }) => (
-  <nav aria-label="Otras marcas" className="grano relative bg-tunel px-6 py-16 text-background md:py-20">
-    <div className="mx-auto flex max-w-5xl flex-col-reverse gap-12 md:flex-row md:items-end md:justify-between">
+  <nav aria-label="Otras marcas" className="grano relative bg-tunel px-[6vw] py-16 text-background md:py-20">
+    <div className="flex flex-col-reverse gap-12 md:flex-row md:items-end md:justify-between">
       <button onClick={cerrar}
-        className="self-start border-b border-background/30 py-2 font-mono text-[0.7rem] uppercase tracking-[0.18em] text-background/70 transition-colors hover:border-primary hover:text-primary md:self-auto">
+        className="self-start border-b border-background/30 py-2 font-mono text-[0.8rem] uppercase tracking-[0.18em] text-background/70 transition-colors hover:border-primary hover:text-primary md:self-auto">
         ← Todas las marcas
       </button>
       <button onClick={() => abrir(siguiente)} className="group text-left md:text-right">
-        <span className="block font-mono text-[0.7rem] uppercase tracking-[0.22em] text-primary">Siguiente marca</span>
+        <span className="block font-mono text-[0.8rem] uppercase tracking-[0.22em] text-primary">Siguiente marca</span>
         <span className="mt-3 block font-display text-[clamp(2rem,6vw,3.6rem)] font-extrabold uppercase leading-[0.9] tracking-[-0.035em] transition-colors group-hover:text-primary">
           {siguiente.nombre} <span aria-hidden="true">→</span>
         </span>
